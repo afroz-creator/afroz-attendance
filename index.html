@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Afroz IT Solution - QR Attendance System</title>
+    <!-- Tailwind CSS for Beautiful UI -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- HTML5 QR Code Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+
+    <!-- Header / Navbar -->
+    <header class="bg-blue-600 text-white p-4 shadow-md text-center">
+        <h1 class="text-2xl font-bold tracking-wide">AFROZ IT SOLUTION</h1>
+        <p class="text-sm opacity-90">Smart QR Attendance System</p>
+    </header>
+
+    <main class="max-w-4xl mx-auto p-4 grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+        
+        <!-- Left Side: QR Scanner Box -->
+        <section class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                📷 Scan Student QR Code
+            </h2>
+            
+            <!-- Batch Selection -->
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Select Batch Time:</label>
+                <select id="batchSelect" class="w-full p-2.5 border border-gray-300 rounded-lg bg-gray-50 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option value="09:00 AM - 10:00 AM">09:00 AM - 10:00 AM</option>
+                    <option value="11:00 AM - 12:00 PM">11:00 AM - 12:00 PM</option>
+                    <option value="04:00 PM - 05:00 PM">04:00 PM - 05:00 PM</option>
+                </select>
+            </div>
+
+            <!-- Scanner Camera Box -->
+            <div id="reader" class="w-full rounded-xl overflow-hidden border-2 border-dashed border-gray-300 bg-black aspect-video"></div>
+            
+            <button id="toggleScanBtn" onclick="toggleScanner()" class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold p-3 rounded-xl transition shadow-md cursor-pointer">
+                Start Camera Scanner
+            </button>
+        </section>
+
+        <!-- Right Side: Status & Logs -->
+        <section class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex flex-col justify-between">
+            <div>
+                <h2 class="text-xl font-bold text-gray-800 mb-4">📢 Scan Status</h2>
+                
+                <!-- Feedback Box (Success / Error Message) -->
+                <div id="statusBox" class="p-4 rounded-xl text-center font-semibold text-lg bg-gray-100 text-gray-600 border border-gray-200 min-h-[80px] flex items-center justify-center">
+                    Scanner is off. Click "Start Camera Scanner" to begin.
+                </div>
+            </div>
+
+            <!-- Developer Note / Branding -->
+            <div class="mt-6 pt-4 border-t border-gray-100 text-center text-xs text-gray-400">
+                Powered by Afroz IT Solution © 2026
+            </div>
+        </section>
+
+    </main>
+
+    <!-- JavaScript Automation Logic -->
+    <script>
+        // ⚠️ APNA APPS SCRIPT WEB APP URL YAHAN PASTE KAREIN
+        const webAppUrl = "https://script.google.com/macros/s/AKfycbx8XmDQdK7tXgn5JxPDT-ewEY6eGDqBYXsZopSIasF5h8jqxTaiofr9uLtzA8WKayLW/exec
+"; 
+        
+        let html5QrcodeScanner = null;
+        let isScanning = false;
+
+        function toggleScanner() {
+            const btn = document.getElementById("toggleScanBtn");
+            const statusBox = document.getElementById("statusBox");
+
+            if (!isScanning) {
+                // Scanner Shuru karein
+                statusBox.className = "p-4 rounded-xl text-center font-semibold text-lg bg-blue-50 text-blue-600 border border-blue-200";
+                statusBox.innerText = "Camera opening... Allow permission if asked.";
+                
+                html5QrcodeScanner = new Html5Qrcode("reader");
+                html5QrcodeScanner.start(
+                    { facingMode: "environment" }, // Back camera use karega mobile me
+                    { fps: 10, qrbox: { width: 250, height: 250 } },
+                    onScanSuccess
+                ).then(() => {
+                    isScanning = true;
+                    btn.innerText = "Stop Scanner";
+                    btn.className = "w-full mt-4 bg-red-600 hover:bg-red-700 text-white font-semibold p-3 rounded-xl transition shadow-md cursor-pointer";
+                    statusBox.innerText = "Ready to scan! Show QR Code to camera.";
+                }).catch(err => {
+                    statusBox.className = "p-4 rounded-xl text-center font-semibold text-lg bg-red-50 text-red-600 border border-red-200";
+                    statusBox.innerText = "Camera Error: " + err;
+                });
+            } else {
+                // Scanner Band karein
+                stopScanner();
+            }
+        }
+
+        function stopScanner() {
+            const btn = document.getElementById("toggleScanBtn");
+            const statusBox = document.getElementById("statusBox");
+            
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.stop().then(() => {
+                    isScanning = false;
+                    btn.innerText = "Start Camera Scanner";
+                    btn.className = "w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold p-3 rounded-xl transition shadow-md cursor-pointer";
+                    statusBox.className = "p-4 rounded-xl text-center font-semibold text-lg bg-gray-100 text-gray-600 border border-gray-200";
+                    statusBox.innerText = "Scanner is off.";
+                });
+            }
+        }
+
+        // Jab QR Code successfully scan ho jaye
+        function onScanSuccess(decodedText, decodedResult) {
+            // Beep sound effect or vibration (optional)
+            if (navigator.vibrate) navigator.vibrate(100);
+
+            const statusBox = document.getElementById("statusBox");
+            const selectedBatch = document.getElementById("batchSelect").value;
+
+            statusBox.className = "p-4 rounded-xl text-center font-semibold text-lg bg-yellow-50 text-yellow-600 border border-yellow-200 animate-pulse";
+            statusBox.innerText = `ID Found: ${decodedText}. Processing attendance...`;
+
+            // Scanner ko thodi der ke liye pause karein taaki ek hi QR baar-baar scan na ho
+            html5QrcodeScanner.pause();
+
+            // Google Sheets Backend (Apps Script) ko data bhejein
+            fetch(webAppUrl, {
+                method: "POST",
+                mode: "no-cors", // CORS issue se bachne ke liye
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    studentId: decodedText.trim(),
+                    batchTime: selectedBatch
+                })
+            })
+            .then(() => {
+                // Kyunki hum 'no-cors' use kar rahe hain, response read nahi kar sakte
+                // Par data sheet me successfully chala jata hai.
+                statusBox.className = "p-4 rounded-xl text-center font-semibold text-lg bg-green-50 text-green-600 border border-green-200";
+                statusBox.innerText = `Attendance Request Sent for ID: ${decodedText}! Check your Google Sheet.`;
+                
+                // 3 second baad scanner fir se active karein agle student ke liye
+                setTimeout(() => {
+                    if (isScanning) {
+                        html5QrcodeScanner.resume();
+                        statusBox.className = "p-4 rounded-xl text-center font-semibold text-lg bg-blue-50 text-blue-600 border border-blue-200";
+                        statusBox.innerText = "Ready for next scan...";
+                    }
+                }, 3000);
+            })
+            .catch(error => {
+                statusBox.className = "p-4 rounded-xl text-center font-semibold text-lg bg-red-50 text-red-600 border border-red-200";
+                statusBox.innerText = "Network Error: Data nahi bheja ja saka.";
+                setTimeout(() => { html5QrcodeScanner.resume(); }, 3000);
+            });
+        }
+    </script>
+</body>
+</html>
